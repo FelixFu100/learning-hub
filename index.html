@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0f2136">
+  <meta name="description" content="Felix 閱讀學習與個人進度追蹤總控中心 — 學習時間排程、同步導入 TOEIC 與硬體研發學習中心，並支援未來擴充求職與運動健身平台">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Progress Hub">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <title>Felix Learning OS · 閱讀學習與進度追蹤總控平台</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#content">跳至主要內容</a>
+
+  <!-- Mobile / Tablet Sticky Top Bar -->
+  <header class="mobile-header">
+    <div class="mh-brand" onclick="HubApp.go('dashboard')">
+      <span class="mh-dot"></span>
+      <span>LEARNING OS</span>
+    </div>
+    <div class="mh-actions">
+      <button class="icon-btn" id="m-bell-btn" onclick="HubApp.openReminderCenterModal()" title="推播提醒與 App 安裝">🔔</button>
+      <button class="icon-btn" id="m-timer-btn" onclick="HubApp.openTimerModal()" title="專注計時器">⏱</button>
+      <button class="icon-btn" id="m-sync-btn" onclick="HubApp.syncAllSources()" title="同步全部平台">↻</button>
+      <button class="icon-btn" onclick="HubApp.openCmdPalette()" title="全域搜尋">⌕</button>
+      <button class="icon-btn" id="m-theme-btn" onclick="HubApp.toggleTheme()" title="深淺模式">☾</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar">
+      <div class="brand" onclick="HubApp.go('dashboard')" style="cursor:pointer">
+        <div class="brand-row">
+          <img src="icons/icon.svg" alt="" class="brand-logo">
+          <div>
+            <div class="brand-title">LEARNING OS</div>
+            <small>Felix · 閱讀學習與進度總控</small>
+          </div>
+        </div>
+      </div>
+
+      <button class="search-trigger" onclick="HubApp.openCmdPalette()">
+        <span>搜尋課程、書單、排程、模組…</span>
+        <kbd>⌘K</kbd>
+      </button>
+
+      <nav class="nav" id="nav" aria-label="主導覽"></nav>
+
+      <div class="sideprogress">
+        <div class="split"><span>今日排程完成度</span><b id="side-today-pct">0%</b></div>
+        <div class="track"><i id="side-today-bar" style="width:0%"></i></div>
+        <div class="split side-sub">
+          <span id="side-today-count">0 / 0 項</span>
+          <span id="side-streak">0 天連續</span>
+        </div>
+
+        <div class="split" style="margin-top:12px"><span>本週總投入</span><b id="side-week-hrs">0 / 18.5h</b></div>
+        <div class="track"><i id="side-week-bar" style="width:0%;background:#f59e0b"></i></div>
+        <div class="split side-sub">
+          <span id="side-modules-active">3 個已啟用模組</span>
+          <span id="side-modules-planned">+2 預留</span>
+        </div>
+      </div>
+
+      <div class="sync-card" id="side-sync-box" onclick="HubApp.go('sync')">
+        <div class="split">
+          <span class="sync-dot" id="sync-dot"></span>
+          <span id="sync-label" style="flex:1;margin-left:7px">本機即時儲存</span>
+          <button class="mini-sync-btn" onclick="event.stopPropagation();HubApp.syncAllSources()" title="立即同步全部平台">↻</button>
+        </div>
+        <small id="sync-sub">點擊管理跨平台與雲端同步</small>
+      </div>
+
+      <p class="sidebarfoot">Modular Progress OS · v1.0<br>TOEIC × Engineering × Reading + ∞</p>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main" id="content">
+      <div class="top desktop-only">
+        <div>
+          <div class="eyebrow" id="page-eyebrow">Personal Learning &amp; Life Progress OS</div>
+          <div class="muted" id="page-subtitle">時間排程 × 閱讀內化 × TOEIC 同步 × 硬體研發同步 × 可擴充模組架構</div>
+        </div>
+        <div class="top-actions">
+          <button id="top-install-btn" class="primary hidden" onclick="HubApp.triggerAndroidInstall()">📲 安裝 App</button>
+          <button id="top-bell-btn" onclick="HubApp.openReminderCenterModal()">🔔 推播提醒 / 手機 App</button>
+          <button id="top-timer-pill" class="timer-pill" onclick="HubApp.openTimerModal()">⏱ 專注計時</button>
+          <button id="top-sync-btn" onclick="HubApp.syncAllSources()">↻ 同步進度</button>
+          <button id="theme-btn" onclick="HubApp.toggleTheme()">深色模式</button>
+        </div>
+      </div>
+
+      <!-- Active Focus Banner (shows whenever timer is running) -->
+      <div id="focus-banner" class="focus-banner hidden"></div>
+
+      <!-- Main SPA View -->
+      <div id="view"></div>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav" id="bottom-nav" aria-label="行動導覽"></nav>
+
+  <!-- Global Command Palette (⌘K) -->
+  <div class="modal-backdrop hidden" id="cmd-modal" onclick="if(event.target===this)HubApp.closeCmdPalette()">
+    <div class="modal-box cmd-box">
+      <div class="cmd-head">
+        <input id="cmd-input" type="search" placeholder="快速搜尋課程 (L01-L50 / F01-F20)、書單、排程、模組… (ESC 關閉)" oninput="HubApp.renderCmdResults(this.value)">
+        <button class="icon-btn" onclick="HubApp.closeCmdPalette()">✕</button>
+      </div>
+      <div class="cmd-results" id="cmd-results"></div>
+    </div>
+  </div>
+
+  <!-- Dynamic Modal (Forms: Book, Schedule, Timer, Module Wizard, Sync) -->
+  <div class="modal-backdrop hidden" id="app-modal" onclick="if(event.target===this)HubApp.closeModal()">
+    <div class="modal-box" id="app-modal-box"></div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/catalog-data.js"></script>
+  <script src="js/connectors.js"></script>
+  <script src="js/reminders.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

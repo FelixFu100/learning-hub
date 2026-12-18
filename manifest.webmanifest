@@ -1,0 +1,51 @@
+{
+  "name": "Felix Learning OS · 閱讀學習與進度總控",
+  "short_name": "Learning OS",
+  "description": "個人閱讀學習時間排程與跨平台進度追蹤 App — 支援 iPhone / Android 平板推播提醒、同步 TOEIC 與硬體研發學習中心",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e1f36",
+  "theme_color": "#0e1f36",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "今日學習排程",
+      "short_name": "排程",
+      "url": "./index.html#tab=schedule",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "閱讀學習書房",
+      "short_name": "閱讀",
+      "url": "./index.html#tab=reading",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "已導入課程中心",
+      "short_name": "課程",
+      "url": "./index.html#tab=courses",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
