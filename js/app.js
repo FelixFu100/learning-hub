@@ -140,7 +140,12 @@ window.HubApp = (() => {
         dueSrs: 0,
         weekMinutesExternal: 0,
         weeklyGoalHours: 10,
-        lastLesson: 'L16'
+        lastLesson: 'L16',
+        interviewPlans: [],
+        interviewLogs: [],
+        unresolvedWeaknesses: [],
+        weaknessCount: 0,
+        pinnedVideosCount: 0
       },
       toeic: {
         syncSource: 'built-in',
@@ -160,6 +165,12 @@ window.HubApp = (() => {
         materialsCount: 1,
         unresolvedMistakes: 0,
         weekMinutesExternal: 0,
+        grammarAttemptsCount: 0,
+        grammarAccuracy: null,
+        diagnosticCount: 0,
+        grammarDueCount: 0,
+        grammarUnresolvedMistakes: 0,
+        grammarTopicStats: {},
         tracks: { T01: 20, T02: 10, T03: 0, T04: 0, T05: 15, T06: 0 }, // % completion per track
         mockScores: [
           { id: 'ms-base', date: '2026-11-24', listening: 310, reading: 290, total: 600, note: '基準線估計分數', updatedAt: nowIso }
@@ -500,7 +511,12 @@ window.HubApp = (() => {
       dueSrs: data.dueSrs ?? state.engineeringLab.dueSrs,
       weekMinutesExternal: data.weekMinutes ?? 0,
       weeklyGoalHours: data.weeklyGoalHours ?? state.engineeringLab.weeklyGoalHours,
-      lastLesson: data.lastLesson ?? state.engineeringLab.lastLesson
+      lastLesson: data.lastLesson ?? state.engineeringLab.lastLesson,
+      interviewPlans: Array.isArray(data.interviewPlans) ? data.interviewPlans : (state.engineeringLab.interviewPlans || []),
+      interviewLogs: Array.isArray(data.interviewLogs) ? data.interviewLogs : (state.engineeringLab.interviewLogs || []),
+      unresolvedWeaknesses: Array.isArray(data.unresolvedWeaknesses) ? data.unresolvedWeaknesses : (state.engineeringLab.unresolvedWeaknesses || []),
+      weaknessCount: data.weaknessCount ?? (state.engineeringLab.weaknessCount || 0),
+      pinnedVideosCount: data.pinnedVideosCount ?? (state.engineeringLab.pinnedVideosCount || 0)
     };
   }
 
@@ -523,7 +539,13 @@ window.HubApp = (() => {
       dueCount: data.dueCount ?? state.toeic.dueCount,
       materialsCount: data.materialsCount ?? state.toeic.materialsCount,
       unresolvedMistakes: data.unresolvedMistakes ?? state.toeic.unresolvedMistakes,
-      weekMinutesExternal: data.weekMinutes ?? 0
+      weekMinutesExternal: data.weekMinutes ?? 0,
+      grammarAttemptsCount: data.grammarAttemptsCount ?? (state.toeic.grammarAttemptsCount || 0),
+      grammarAccuracy: data.grammarAccuracy !== undefined ? data.grammarAccuracy : state.toeic.grammarAccuracy,
+      diagnosticCount: data.diagnosticCount ?? (state.toeic.diagnosticCount || 0),
+      grammarDueCount: data.grammarDueCount ?? (state.toeic.grammarDueCount || 0),
+      grammarUnresolvedMistakes: data.grammarUnresolvedMistakes ?? (state.toeic.grammarUnresolvedMistakes || 0),
+      grammarTopicStats: data.grammarTopicStats || state.toeic.grammarTopicStats || {}
     };
   }
 
@@ -909,6 +931,8 @@ window.HubApp = (() => {
 
       ${renderNextUpStrip()}
 
+      ${renderCrossPlatformRadar()}
+
       <!-- Top 4 KPI Summary -->
       <div class="grid grid-4" style="margin-bottom:18px">
         <div class="card stat-card">
@@ -946,7 +970,7 @@ window.HubApp = (() => {
               <div class="mod-icon">⚡</div>
               <div>
                 <h3 style="margin:0">硬體研發學習中心</h3>
-                <div class="muted small">Engineering Lab · 70 堂系統課</div>
+                <div class="muted small">Engineering Lab v2.2 · 70 堂 + 白板家教 + 面試弱點庫</div>
               </div>
             </div>
             <span class="pill accent">${elStats.pct}%</span>
@@ -955,10 +979,10 @@ window.HubApp = (() => {
           <div class="kpi-row">
             <div class="kpi-mini"><small>已掌握</small><b>${elStats.understood}/${elStats.total}</b></div>
             <div class="kpi-mini"><small>本週時數</small><b>${((weekMap['engineering-lab'] || 0) / 60).toFixed(1)}h</b></div>
-            <div class="kpi-mini"><small>SRS 到期</small><b>${elStats.dueSrs} 堂</b></div>
+            <div class="kpi-mini"><small>弱點 / SRS</small><b>${state.engineeringLab.weaknessCount || 0} / ${elStats.dueSrs}</b></div>
           </div>
           <div class="split">
-            <span class="muted small">來源：${esc(state.engineeringLab.syncSource)}</span>
+            <span class="muted small">${(state.engineeringLab.interviewPlans || []).length ? `🎯 ${(state.engineeringLab.interviewPlans || []).length} 個面試計畫` : `來源：${esc(state.engineeringLab.syncSource)}`}</span>
             <div class="row" style="gap:6px">
               <button class="sm" onclick="HubApp.goCourse('engineering-lab')">管理課表</button>
               <a class="sm" href="${CAT.engineeringLab.appUrl}" target="_blank" rel="noopener" style="padding:5px 9px;border:1px solid var(--line);border-radius:8px;font-size:12.5px">開啟 ↗</a>
@@ -973,7 +997,7 @@ window.HubApp = (() => {
               <div class="mod-icon">🎧</div>
               <div>
                 <h3 style="margin:0">TOEIC 多益學習中心</h3>
-                <div class="muted small">FSRS 單字 × 聽讀實戰 · 目標 ${toeicStats.targetScore}+</div>
+                <div class="muted small">v1.5.0 · FSRS 單字 × 11 章 AI 文法教練</div>
               </div>
             </div>
             <span class="pill indigo">${toeicStats.overallPct}%</span>
@@ -981,13 +1005,13 @@ window.HubApp = (() => {
           <div class="track lg"><i style="width:${toeicStats.overallPct}%;background:#4f46e5"></i></div>
           <div class="kpi-row">
             <div class="kpi-mini"><small>今日新字</small><b>${toeicStats.todayCompleted}/${toeicStats.dailyTarget}</b></div>
-            <div class="kpi-mini"><small>已學字彙</small><b>${toeicStats.learnedCount}/${toeicStats.totalVocab}</b></div>
-            <div class="kpi-mini"><small>弱點/到期</small><b>${toeicStats.weakCount} / ${toeicStats.dueCount}</b></div>
+            <div class="kpi-mini"><small>文法正確率</small><b>${toeicStats.grammarAccuracy !== null && toeicStats.grammarAccuracy !== undefined ? `${toeicStats.grammarAccuracy}%` : `診斷 ${toeicStats.diagnosticCount || 0}/30`}</b></div>
+            <div class="kpi-mini"><small>弱字 / 錯題</small><b>${toeicStats.weakCount} / ${(toeicStats.grammarUnresolvedMistakes || 0) + (toeicStats.unresolvedMistakes || 0)}</b></div>
           </div>
           <div class="split">
-            <span class="muted small">來源：${esc(state.toeic.syncSource)}</span>
+            <span class="muted small">文法到期 ${toeicStats.grammarDueCount || 0} 章 · ${esc(state.toeic.syncSource)}</span>
             <div class="row" style="gap:6px">
-              <button class="sm" onclick="HubApp.goCourse('toeic-center')">進度打卡</button>
+              <button class="sm" onclick="HubApp.goCourse('toeic-center')">進度與文法</button>
               <a class="sm" href="${CAT.toeicCenter.appUrl}" target="_blank" rel="noopener" style="padding:5px 9px;border:1px solid var(--line);border-radius:8px;font-size:12.5px">開啟 ↗</a>
             </div>
           </div>
@@ -1345,6 +1369,46 @@ window.HubApp = (() => {
     if (res.ok) toast('正在將 Learning OS 安裝至裝置主畫面！');
   }
 
+  function renderCrossPlatformRadar() {
+    const elWeak = state.engineeringLab.weaknessCount || 0;
+    const elSrs = state.engineeringLab.dueSrs || 0;
+    const elPlans = state.engineeringLab.interviewPlans || [];
+    const tWeak = state.toeic.weakCount || 0;
+    const tDue = state.toeic.dueCount || 0;
+    const tGramDue = state.toeic.grammarDueCount || 0;
+    const tGramErr = state.toeic.grammarUnresolvedMistakes || 0;
+    const diagLeft = Math.max(0, 30 - (state.toeic.diagnosticCount || 0));
+
+    const alerts = [];
+    if (elWeak > 0) alerts.push({ color: '#0d9488', label: `⚡ 硬體研發 ${elWeak} 項未解決弱點`, action: "HubApp.goCourse('engineering-lab');HubApp.setElSubView('interview')", btn: '檢視弱點' });
+    if (elPlans.length > 0) alerts.push({ color: '#d97706', label: `🎯 目標面試：${elPlans[0].company} (${elPlans[0].role})`, action: "HubApp.goCourse('engineering-lab');HubApp.setElSubView('interview')", btn: '面試備戰' });
+    if (elSrs > 0) alerts.push({ color: '#0d9488', label: `⚡ 硬體 SRS 到期 ${elSrs} 堂`, action: `window.open('${CAT.engineeringLab.appUrl}','_blank')`, btn: '去複習 ↗' });
+    if (tGramErr > 0 || tGramDue > 0) alerts.push({ color: '#4f46e5', label: `🧠 TOEIC 文法到期 ${tGramDue} 章 / 錯題 ${tGramErr} 題`, action: "HubApp.goCourse('toeic-center')", btn: '文法補強' });
+    else if (diagLeft > 0) alerts.push({ color: '#4f46e5', label: `🧠 TOEIC 個人化 30 題文法診斷尚餘 ${diagLeft} 題`, action: `window.open('${CAT.toeicCenter.appUrl}','_blank')`, btn: '前往診斷 ↗' });
+    if (tDue > 0 || tWeak > 0) alerts.push({ color: '#4f46e5', label: `🎧 TOEIC 到期單字 ${tDue} / 弱點 ${tWeak}`, action: `window.open('${CAT.toeicCenter.appUrl}','_blank')`, btn: 'FSRS 複習 ↗' });
+
+    if (alerts.length === 0) return '';
+    return `
+      <div class="card" style="margin-bottom:18px;padding:14px 18px">
+        <div class="split" style="margin-bottom:8px">
+          <div class="row" style="gap:8px">
+            <span class="pill warn">🎯 跨平台待補強雷達</span>
+            <span class="muted small">自動彙整 Engineering Lab v2.2 面試弱點與 TOEIC v1.5.0 文法/單字到期項目</span>
+          </div>
+          <button class="xs" onclick="HubApp.syncAllSources()">↻ 更新雷達</button>
+        </div>
+        <div class="row" style="gap:8px">
+          ${alerts.map(a => `
+            <div class="card-soft row" style="padding:7px 11px;gap:8px;border-left:3px solid ${a.color}">
+              <span class="small" style="font-weight:600">${esc(a.label)}</span>
+              <button class="xs" onclick="${a.action}">${a.btn}</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
   function renderSlotRow(slot, dateStr, showEdit = false) {
     const mod = getModuleById(slot.moduleId);
     const done = isSlotDoneOn(dateStr, slot.id);
@@ -1407,6 +1471,8 @@ window.HubApp = (() => {
       </div>
 
       ${renderNextUpStrip()}
+
+      ${renderCrossPlatformRadar()}
 
       <!-- Weekly Time Allocation Summary & Preset Templates -->
       <div class="grid grid-asymmetric" style="margin-bottom:18px">
@@ -1479,6 +1545,70 @@ window.HubApp = (() => {
             ? `<div class="card muted">${DAYS_ZH[selectedDay]} 目前沒有排定時段，點擊「＋ 新增排程時段」安排你的學習時間。</div>`
             : daySlots.map(s => renderSlotRow(s, targetDateStr, true)).join('')
           }
+        </div>
+      ` : elSubView === 'interview' ? `
+        <div class="grid grid-asymmetric">
+          <div class="card">
+            <div class="split" style="margin-bottom:10px">
+              <div>
+                <h3 style="margin:0">🎯 企業面試實戰包（同步自 Engineering Lab v2.2）</h3>
+                <div class="muted small">包含聯發科、瑞昱、群聯、輝達、高通、台積電等專屬準備計畫與模擬測驗紀錄</div>
+              </div>
+              <a class="sm" href="${CAT.engineeringLab.appUrl}" target="_blank" rel="noopener" style="border:1px solid var(--line)">前往新增公司 ↗</a>
+            </div>
+            ${(state.engineeringLab.interviewPlans || []).length === 0
+              ? `<div class="card-soft muted small">尚未同步到企業面試計畫。您可以在 Engineering Lab 建立目標公司與職缺（支援 AI 聯網面經研究），完成後按「↻ 同步進度」即可自動顯示於此，並可連動未來的「求職履歷平台」！</div>`
+              : `<div class="stack" style="gap:10px">${state.engineeringLab.interviewPlans.map(p => {
+                  const pct = p.totalItems ? Math.round((p.doneItems / p.totalItems) * 100) : 0;
+                  return `
+                    <div class="card-soft">
+                      <div class="split" style="margin-bottom:5px">
+                        <div>
+                          <b>${esc(p.company)}</b> · <span class="muted small">${esc(p.role)}</span>
+                          ${p.interviewDate ? `<span class="pill warn" style="margin-left:6px">面試日 ${esc(p.interviewDate)}</span>` : ''}
+                        </div>
+                        <b>${p.doneItems}/${p.totalItems} (${pct}%)</b>
+                      </div>
+                      <div class="track" style="margin-bottom:8px"><i style="width:${pct}%;background:#0d9488"></i></div>
+                      <button class="xs" onclick="HubApp.scheduleCourseBlock('engineering-lab','${esc(p.company).replace(/'/g, "\\'")} 面試衝刺 (${esc(p.role).replace(/'/g, "\\'")})',90)">＋ 排入面試衝刺時段 (90m)</button>
+                    </div>
+                  `;
+                }).join('')}</div>`
+            }
+            ${(state.engineeringLab.interviewLogs || []).length > 0 ? `
+              <h4 style="margin:14px 0 8px">近期面試模擬考成績</h4>
+              <div class="stack" style="gap:6px">
+                ${state.engineeringLab.interviewLogs.slice(0, 5).map(l => `
+                  <div class="card-soft split" style="padding:8px 11px">
+                    <span class="small"><b>${esc(l.company || '綜合模擬')}</b> ${esc(l.role || '')} · ${esc((l.date || '').slice(0, 10))}</span>
+                    <span class="pill ${l.pct >= 80 ? 'ok' : l.pct >= 60 ? 'warn' : 'danger'}">${l.score}/${l.total} (${l.pct}%)</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="card">
+            <div class="split" style="margin-bottom:10px">
+              <h3 style="margin:0">⚠️ 未解決弱點資料庫 (${(state.engineeringLab.unresolvedWeaknesses || []).length})</h3>
+              <span class="pill accent">白板影片 70 堂就緒</span>
+            </div>
+            ${(state.engineeringLab.unresolvedWeaknesses || []).length === 0
+              ? `<div class="card-soft muted small">目前沒有未解決弱點紀錄。於 Engineering Lab 進行章節測驗或企業模擬考時，答錯題目會自動進入弱點資料庫並同步至此提醒您排課補強！</div>`
+              : `<div class="stack" style="gap:8px;max-height:420px;overflow-y:auto">${state.engineeringLab.unresolvedWeaknesses.map(w => `
+                  <div class="card-soft split" style="padding:9px 11px">
+                    <div style="min-width:0;flex:1">
+                      <div class="row" style="gap:6px;margin-bottom:2px">
+                        ${w.lessonId ? `<span class="pill accent">${esc(w.lessonId)}</span>` : ''}
+                        <span class="pill danger">錯 ${w.wrongCount} 次</span>
+                      </div>
+                      <div class="small" style="font-weight:600">${esc(w.topic)}</div>
+                    </div>
+                    <button class="xs" onclick="HubApp.scheduleCourseBlock('engineering-lab','弱點補強：${esc(w.lessonId || w.topic).replace(/'/g, "\\'")}',45)">＋ 排課補強</button>
+                  </div>
+                `).join('')}</div>`
+            }
+          </div>
         </div>
       ` : `
         <div class="week-grid">
@@ -1749,6 +1879,7 @@ window.HubApp = (() => {
         <div class="subtabs" style="margin-bottom:0">
           <button class="${elSubView === 'weeks' ? 'active' : ''}" onclick="HubApp.setElSubView('weeks')">12 週進修路線圖</button>
           <button class="${elSubView === 'lessons' ? 'active' : ''}" onclick="HubApp.setElSubView('lessons')">全部 70 堂清單</button>
+          <button class="${elSubView === 'interview' ? 'active' : ''}" onclick="HubApp.setElSubView('interview')">🎯 企業面試與弱點 (${(state.engineeringLab.weaknessCount || 0)})</button>
           <button class="${elSubView === 'projects' ? 'active' : ''}" onclick="HubApp.setElSubView('projects')">6 大作品集 (P01–P06)</button>
         </div>
         ${elSubView === 'lessons' ? `
@@ -1824,6 +1955,70 @@ window.HubApp = (() => {
               </div>
             `;
           }).join('')}
+        </div>
+      ` : elSubView === 'interview' ? `
+        <div class="grid grid-asymmetric">
+          <div class="card">
+            <div class="split" style="margin-bottom:10px">
+              <div>
+                <h3 style="margin:0">🎯 企業面試實戰包（同步自 Engineering Lab v2.2）</h3>
+                <div class="muted small">包含聯發科、瑞昱、群聯、輝達、高通、台積電等專屬準備計畫與模擬測驗紀錄</div>
+              </div>
+              <a class="sm" href="${CAT.engineeringLab.appUrl}" target="_blank" rel="noopener" style="border:1px solid var(--line)">前往新增公司 ↗</a>
+            </div>
+            ${(state.engineeringLab.interviewPlans || []).length === 0
+              ? `<div class="card-soft muted small">尚未同步到企業面試計畫。您可以在 Engineering Lab 建立目標公司與職缺（支援 AI 聯網面經研究），完成後按「↻ 同步進度」即可自動顯示於此，並可連動未來的「求職履歷平台」！</div>`
+              : `<div class="stack" style="gap:10px">${state.engineeringLab.interviewPlans.map(p => {
+                  const pct = p.totalItems ? Math.round((p.doneItems / p.totalItems) * 100) : 0;
+                  return `
+                    <div class="card-soft">
+                      <div class="split" style="margin-bottom:5px">
+                        <div>
+                          <b>${esc(p.company)}</b> · <span class="muted small">${esc(p.role)}</span>
+                          ${p.interviewDate ? `<span class="pill warn" style="margin-left:6px">面試日 ${esc(p.interviewDate)}</span>` : ''}
+                        </div>
+                        <b>${p.doneItems}/${p.totalItems} (${pct}%)</b>
+                      </div>
+                      <div class="track" style="margin-bottom:8px"><i style="width:${pct}%;background:#0d9488"></i></div>
+                      <button class="xs" onclick="HubApp.scheduleCourseBlock('engineering-lab','${esc(p.company).replace(/'/g, "\\'")} 面試衝刺 (${esc(p.role).replace(/'/g, "\\'")})',90)">＋ 排入面試衝刺時段 (90m)</button>
+                    </div>
+                  `;
+                }).join('')}</div>`
+            }
+            ${(state.engineeringLab.interviewLogs || []).length > 0 ? `
+              <h4 style="margin:14px 0 8px">近期面試模擬考成績</h4>
+              <div class="stack" style="gap:6px">
+                ${state.engineeringLab.interviewLogs.slice(0, 5).map(l => `
+                  <div class="card-soft split" style="padding:8px 11px">
+                    <span class="small"><b>${esc(l.company || '綜合模擬')}</b> ${esc(l.role || '')} · ${esc((l.date || '').slice(0, 10))}</span>
+                    <span class="pill ${l.pct >= 80 ? 'ok' : l.pct >= 60 ? 'warn' : 'danger'}">${l.score}/${l.total} (${l.pct}%)</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="card">
+            <div class="split" style="margin-bottom:10px">
+              <h3 style="margin:0">⚠️ 未解決弱點資料庫 (${(state.engineeringLab.unresolvedWeaknesses || []).length})</h3>
+              <span class="pill accent">白板影片 70 堂就緒</span>
+            </div>
+            ${(state.engineeringLab.unresolvedWeaknesses || []).length === 0
+              ? `<div class="card-soft muted small">目前沒有未解決弱點紀錄。於 Engineering Lab 進行章節測驗或企業模擬考時，答錯題目會自動進入弱點資料庫並同步至此提醒您排課補強！</div>`
+              : `<div class="stack" style="gap:8px;max-height:420px;overflow-y:auto">${state.engineeringLab.unresolvedWeaknesses.map(w => `
+                  <div class="card-soft split" style="padding:9px 11px">
+                    <div style="min-width:0;flex:1">
+                      <div class="row" style="gap:6px;margin-bottom:2px">
+                        ${w.lessonId ? `<span class="pill accent">${esc(w.lessonId)}</span>` : ''}
+                        <span class="pill danger">錯 ${w.wrongCount} 次</span>
+                      </div>
+                      <div class="small" style="font-weight:600">${esc(w.topic)}</div>
+                    </div>
+                    <button class="xs" onclick="HubApp.scheduleCourseBlock('engineering-lab','弱點補強：${esc(w.lessonId || w.topic).replace(/'/g, "\\'")}',45)">＋ 排課補強</button>
+                  </div>
+                `).join('')}</div>`
+            }
+          </div>
         </div>
       ` : `
         <div class="grid grid-2">
@@ -1934,6 +2129,47 @@ window.HubApp = (() => {
               </div>
             `).join('')}
           </div>
+        </div>
+      </div>
+
+      <!-- 11-Chapter Personalized AI Grammar Coach (TOEIC v1.5.0) -->
+      <div class="card" style="margin-bottom:16px">
+        <div class="split" style="margin-bottom:10px;flex-wrap:wrap">
+          <div>
+            <div class="row" style="gap:8px">
+              <h3 style="margin:0">🧠 個人化 11 章 AI 文法白板教練（TOEIC v1.5.0 同步）</h3>
+              <span class="pill indigo">30 題診斷：${t.diagnosticCount || 0} / 30</span>
+              ${t.grammarAccuracy !== null && t.grammarAccuracy !== undefined ? `<span class="pill ok">總正確率 ${t.grammarAccuracy}%</span>` : ''}
+              ${(t.grammarDueCount || 0) > 0 ? `<span class="pill warn">到期複習 ${t.grammarDueCount} 章</span>` : ''}
+              ${(t.grammarUnresolvedMistakes || 0) > 0 ? `<span class="pill danger">未解決錯題 ${t.grammarUnresolvedMistakes} 題</span>` : ''}
+            </div>
+            <div class="muted small" style="margin-top:4px">依您的歷史弱點劃分 Priority 1（名詞/詞性/十二時態）→ Priority 2 → Priority 3，自動同步 IndexedDB / Google Drive 真實作答正確率與 SRS 複習排程。</div>
+          </div>
+          <a class="sm" href="${CAT.toeicCenter.appUrl}" target="_blank" rel="noopener" style="border:1px solid var(--line)">前往 AI 文法白板 ↗</a>
+        </div>
+        <div class="grid grid-2" style="gap:10px">
+          ${(CAT.toeicCenter.grammarChapters || []).map(ch => {
+            const st = (state.toeic.grammarTopicStats || {})[ch.id];
+            const acc = st && st.attempts > 0 ? Math.round((st.correct / st.attempts) * 100) : null;
+            const prioCls = ch.priority === 1 ? 'danger' : ch.priority === 2 ? 'warn' : 'indigo';
+            return `
+              <div class="card-soft">
+                <div class="split" style="margin-bottom:4px">
+                  <div class="row" style="gap:6px">
+                    <span class="pill ${prioCls}">P${ch.priority} · Ch.${ch.ch}</span>
+                    ${st?.due ? '<span class="pill warn">到期複習</span>' : ''}
+                    ${st?.unresolved ? `<span class="pill danger">${st.unresolved} 錯題</span>` : ''}
+                  </div>
+                  <b>${acc !== null ? `${acc}% (${st.correct}/${st.attempts})` : '待診斷'}</b>
+                </div>
+                <div style="font-weight:650;font-size:14px">${esc(ch.titleZh)}</div>
+                <div class="split small muted" style="margin-top:5px">
+                  <span>${esc(ch.freq)} · ${esc(ch.note)}</span>
+                  <button class="xs" onclick="HubApp.scheduleCourseBlock('toeic-center','TOEIC 文法 Ch.${ch.ch} ${esc(ch.titleZh).replace(/'/g, "\\'")}',30)">＋ 排入排程</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
         </div>
       </div>
 

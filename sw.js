@@ -1,4 +1,4 @@
-const CACHE_NAME = 'felix-learning-hub-v2';
+const CACHE_NAME = 'felix-learning-hub-v3';
 const ASSETS = [
   './',
   './index.html',

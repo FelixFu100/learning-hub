@@ -69,6 +69,54 @@ window.HubConnectors = (() => {
       }
     }
 
+    // Engineering Lab v2.2: Interview plans, exam logs, weakness DB & pinned videos
+    const interviewPlans = Array.isArray(rawObj.interviewPlans)
+      ? rawObj.interviewPlans.map(p => {
+          const totalItems = Array.isArray(p.priorityLessons) ? p.priorityLessons.length : 0;
+          const doneItems = Object.values(p.studyDone || {}).filter(Boolean).length;
+          return {
+            id: p.id || '',
+            company: p.company || '未命名企業',
+            role: p.role || '硬體研發',
+            interviewDate: p.interviewDate || '',
+            totalItems,
+            doneItems,
+            updatedAt: p.updatedAt || ''
+          };
+        })
+      : [];
+
+    const interviewLogs = Array.isArray(rawObj.interviewLogs)
+      ? rawObj.interviewLogs.slice(0, 20).map(l => ({
+          id: l.id || '',
+          date: l.date || '',
+          company: l.company || '',
+          role: l.role || '',
+          score: Number(l.score) || 0,
+          total: Number(l.total) || 0,
+          pct: Number(l.total) ? Math.round((Number(l.score) / Number(l.total)) * 100) : 0
+        }))
+      : [];
+
+    const rawWeak = rawObj.weaknessDb && typeof rawObj.weaknessDb === 'object' ? rawObj.weaknessDb : {};
+    const unresolvedWeaknesses = [];
+    for (const [key, rec] of Object.entries(rawWeak)) {
+      if (!rec || rec.resolved) continue;
+      unresolvedWeaknesses.push({
+        key,
+        lessonId: rec.lessonId || '',
+        topic: rec.topic || rec.question || rec.title || key,
+        group: rec.group ?? null,
+        wrongCount: Number(rec.wrongCount) || 1,
+        lastWrong: rec.lastWrong || ''
+      });
+    }
+    unresolvedWeaknesses.sort((a, b) => (b.wrongCount - a.wrongCount) || (b.lastWrong || '').localeCompare(a.lastWrong || ''));
+
+    const pinnedVideosCount = rawObj.videos && typeof rawObj.videos === 'object'
+      ? Object.values(rawObj.videos).filter(Boolean).length
+      : 0;
+
     return {
       mastery,
       dueSrs,
@@ -77,6 +125,11 @@ window.HubConnectors = (() => {
       lastLesson: rawObj.last || 'L16',
       sessionsCount: sessions.length,
       skills: rawObj.skills || null,
+      interviewPlans,
+      interviewLogs,
+      unresolvedWeaknesses,
+      weaknessCount: unresolvedWeaknesses.length,
+      pinnedVideosCount,
       updatedAt: rawObj.updatedAt || new Date().toISOString()
     };
   }
@@ -226,6 +279,53 @@ window.HubConnectors = (() => {
 
     const unresolvedMistakes = mistakes.filter(m => m && !m.resolved).length;
 
+    // TOEIC v1.5.0: Grammar Coach (11 chapters, 30-Q diagnostic, SRS, mistake notebook)
+    const grammarAttempts = Array.isArray(payload.grammarAttempts) ? payload.grammarAttempts : [];
+    const grammarTopicSrs = Array.isArray(payload.grammarTopicSrs) ? payload.grammarTopicSrs : [];
+    const grammarMistakes = Array.isArray(payload.grammarMistakes) ? payload.grammarMistakes : [];
+
+    let grammarCorrect = 0;
+    const diagQuestionIds = new Set();
+    const grammarTopicMap = {};
+    for (const a of grammarAttempts) {
+      if (!a) continue;
+      if (a.isCorrect) grammarCorrect++;
+      if (a.mode === 'diagnostic' && a.questionId) diagQuestionIds.add(a.questionId);
+      if (a.topicId) {
+        grammarTopicMap[a.topicId] = grammarTopicMap[a.topicId] || { attempts: 0, correct: 0, due: false, unresolved: 0 };
+        grammarTopicMap[a.topicId].attempts++;
+        if (a.isCorrect) grammarTopicMap[a.topicId].correct++;
+      }
+      const d = a.taipeiDate || (a.attemptedAt ? a.attemptedAt.slice(0, 10) : '');
+      if (d) activeDates.add(d);
+      if (d >= weekStart) {
+        weekMinutes += (Number(a.timeSpentMs) || 20000) / 60000;
+      }
+    }
+
+    let grammarDueCount = 0;
+    for (const srs of grammarTopicSrs) {
+      if (!srs || !srs.topicId) continue;
+      const isDue = srs.nextReviewAt && new Date(srs.nextReviewAt).getTime() <= nowMs;
+      if (isDue) grammarDueCount++;
+      grammarTopicMap[srs.topicId] = grammarTopicMap[srs.topicId] || { attempts: 0, correct: 0, due: false, unresolved: 0 };
+      grammarTopicMap[srs.topicId].due = Boolean(isDue);
+    }
+
+    let grammarUnresolvedMistakes = 0;
+    for (const gm of grammarMistakes) {
+      if (!gm || gm.resolved) continue;
+      grammarUnresolvedMistakes++;
+      if (gm.topicId) {
+        grammarTopicMap[gm.topicId] = grammarTopicMap[gm.topicId] || { attempts: 0, correct: 0, due: false, unresolved: 0 };
+        grammarTopicMap[gm.topicId].unresolved++;
+      }
+    }
+
+    const grammarAccuracy = grammarAttempts.length
+      ? Math.round((grammarCorrect / grammarAttempts.length) * 100)
+      : null;
+
     return {
       examDate,
       daysToExam: Math.max(0, daysBetween(today, examDate)),
@@ -244,6 +344,12 @@ window.HubConnectors = (() => {
       weekReviewCount,
       weekMinutes: Math.round(weekMinutes),
       recentActiveDays: Array.from(activeDates).filter(d => d >= recent7Start).length,
+      grammarAttemptsCount: grammarAttempts.length,
+      grammarAccuracy,
+      diagnosticCount: diagQuestionIds.size,
+      grammarDueCount,
+      grammarUnresolvedMistakes,
+      grammarTopicStats: grammarTopicMap,
       updatedAt: payload.exportedAt || new Date().toISOString()
     };
   }
@@ -288,7 +394,11 @@ window.HubConnectors = (() => {
         if (!db.objectStoreNames.contains('progress')) {
           return { ok: false, reason: 'empty_schema' };
         }
-        const [vocabulary, progress, dailyAssignments, reviewLogs, profiles, settingsArr, mistakes, studyMaterials] = await Promise.all([
+        const [
+          vocabulary, progress, dailyAssignments, reviewLogs,
+          profiles, settingsArr, mistakes, studyMaterials,
+          grammarAttempts, grammarTopicSrs, grammarMistakes
+        ] = await Promise.all([
           readAllFromStore(db, 'vocabulary'),
           readAllFromStore(db, 'progress'),
           readAllFromStore(db, 'dailyAssignments'),
@@ -296,7 +406,10 @@ window.HubConnectors = (() => {
           readAllFromStore(db, 'profile'),
           readAllFromStore(db, 'settings'),
           readAllFromStore(db, 'mistakes'),
-          readAllFromStore(db, 'studyMaterials')
+          readAllFromStore(db, 'studyMaterials'),
+          readAllFromStore(db, 'grammarAttempts'),
+          readAllFromStore(db, 'grammarTopicSrs'),
+          readAllFromStore(db, 'grammarMistakes')
         ]);
 
         const payload = {
@@ -309,7 +422,10 @@ window.HubConnectors = (() => {
           dailyAssignments,
           reviewLogs,
           mistakes,
-          studyMaterials
+          studyMaterials,
+          grammarAttempts,
+          grammarTopicSrs,
+          grammarMistakes
         };
         return {
           ok: true,

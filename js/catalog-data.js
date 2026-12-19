@@ -1,5 +1,5 @@
 // Felix Learning & Progress Hub — Synced Course Catalogs & Module Blueprints
-// Auto-extracted from Engineering Lab (70 lessons) & TOEIC Learning Center (10 categories / 4 tiers)
+// Synchronized with Engineering Lab v2.2 (70 lessons + Interview/Weakness DB) & TOEIC Learning Center v1.5.0 (11 Grammar Chapters + FSRS)
 
 window.HUB_CATALOG = {
   "engineeringLab": {
@@ -623,6 +623,12 @@ window.HUB_CATALOG = {
         "en": "System integration & timing closure",
         "keywords": "system integration, WNS, WHS, CDC, regression, portfolio, timing closure"
       }
+    ],
+    "version": "v2.2",
+    "features": [
+      "70 堂硬體研發與 FPGA 教材",
+      "AhaBoard 風格 AI 動態白板家教 (全 70 堂)",
+      "企業面試實戰研究與弱點資料庫"
     ]
   },
   "toeicCenter": {
@@ -730,6 +736,114 @@ window.HUB_CATALOG = {
         "score": 900,
         "label": "長期金色證書",
         "desc": "流利閱讀技術規格與跨國會議溝通"
+      }
+    ],
+    "version": "v1.5.0",
+    "features": [
+      "FSRS 每日 20 單字與弱點驗收",
+      "11 章 AI 互動文法白板教練 (Priority 1–3)",
+      "30 題個人化文法診斷、SRS 與錯題本",
+      "空中英語教室自動拆章截圖教材庫"
+    ],
+    "grammarChapters": [
+      {
+        "id": "gram-03-nouns-countability",
+        "ch": 1,
+        "priority": 1,
+        "titleZh": "名詞、冠詞與限定詞",
+        "category": "名詞與限定詞",
+        "freq": "極高頻",
+        "note": "第20課補強最高優先"
+      },
+      {
+        "id": "gram-05-parts-of-speech",
+        "ch": 2,
+        "priority": 1,
+        "titleZh": "詞性辨識與句子結構",
+        "category": "詞性與結構",
+        "freq": "極高頻",
+        "note": "Part 5 最高占比核心"
+      },
+      {
+        "id": "gram-07-verb-tenses",
+        "ch": 3,
+        "priority": 1,
+        "titleZh": "十二時態混合應用與時間軸",
+        "category": "時態混合",
+        "freq": "極高頻",
+        "note": "第16/17課完成式強化"
+      },
+      {
+        "id": "gram-08-passive-voice",
+        "ch": 4,
+        "priority": 2,
+        "titleZh": "主動與被動語態深度釐清",
+        "category": "動詞語態",
+        "freq": "極高頻",
+        "note": "Vpp 狀態 vs 被動動作"
+      },
+      {
+        "id": "gram-04-subject-verb-agreement",
+        "ch": 5,
+        "priority": 2,
+        "titleZh": "主詞與動詞一致性",
+        "category": "句子骨架",
+        "freq": "極高頻",
+        "note": "介系詞濾波與關代一致"
+      },
+      {
+        "id": "gram-06-participle-adjectives",
+        "ch": 6,
+        "priority": 2,
+        "titleZh": "形容詞與副詞完全辨析",
+        "category": "修飾語",
+        "freq": "高頻",
+        "note": "第22課補強與易混淆副詞"
+      },
+      {
+        "id": "gram-10-conjunctions-prepositions",
+        "ch": 7,
+        "priority": 3,
+        "titleZh": "連接詞 vs. 介系詞 vs. 轉折副詞",
+        "category": "邏輯轉折",
+        "freq": "極高頻",
+        "note": "Part 5/6 邏輯連接"
+      },
+      {
+        "id": "gram-02-gerunds-infinitives",
+        "ch": 8,
+        "priority": 3,
+        "titleZh": "動名詞 (V-ing) 與不定詞 (to V)",
+        "category": "動詞變化",
+        "freq": "極高頻",
+        "note": "介系詞 to + V-ing 陷阱"
+      },
+      {
+        "id": "gram-01-relative-pronouns",
+        "ch": 9,
+        "priority": 3,
+        "titleZh": "關係代名詞與關係子句",
+        "category": "子句結構",
+        "freq": "極高頻",
+        "note": "逗號禁 that / whose / what"
+      },
+      {
+        "id": "gram-09-participle-clauses",
+        "ch": 10,
+        "priority": 3,
+        "titleZh": "分詞構句與簡化子句",
+        "category": "高階句型",
+        "freq": "高頻",
+        "note": "句首分詞看逗號後主詞"
+      },
+      {
+        "id": "gram-11-modal-verbs",
+        "ch": 11,
+        "priority": 3,
+        "titleZh": "助動詞與過去推測 (Modal Verbs)",
+        "category": "助動詞",
+        "freq": "高頻",
+        "note": "Modal + have + Vpp"
       }
     ]
   },
